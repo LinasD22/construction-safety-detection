@@ -27,3 +27,11 @@ htmlcov/
 *.engine
 weights/
 models/weights/
+!model_training/
+!model_training/weights/
+!model_training/weights/construction-safety-yolo11s.pt
+
+data/
+configs/*.local.yaml
+runs/
+uvicorn.*.log

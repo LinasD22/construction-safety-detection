@@ -1,48 +1,93 @@
 # Construction Safety Detection
 
-A FastAPI + Streamlit template for a computer-vision service that detects PPE
-(hard hats, vests, …) in construction-site images. The model is intentionally
-stubbed so the whole stack is runnable end-to-end before training is finished.
+FastAPI + Streamlit application for detecting construction-site safety objects
+in images. The model architecture is YOLO11, but the submitted checkpoint should
+be trained by the student on the local construction safety dataset.
 
-```
-.
-├── api/
-│   ├── main.py              FastAPI app + /detect endpoint
-│   ├── schemas.py           Pydantic request / response models
-│   ├── config.py            Env-driven settings
-│   └── models/
-│       └── detector.py      <-- plug your real model in here
-├── streamlit_app/
-│   └── app.py               Polished UI that calls the API
-├── .streamlit/config.toml   Dark theme
-└── requirements.txt
-```
+## Scoring Plan
 
-## Quick start
+- Model: train YOLO11 yourself with `train_yolo.py` and use the generated
+  checkpoint packaged at
+  `model_training/weights/construction-safety-yolo11s.pt`.
+- Images: the detector uses image input with `imgsz=640`, so the training and
+  inference pipeline uses images at 500+ pixels.
+- Demo: Streamlit is the GUI client and it calls the FastAPI REST endpoint
+  `/detect`.
+
+The old `data/results_yolov8n_100e` folder is not used as model evidence. The
+committed model artifact in `model_training/` is the trained checkpoint used by
+the API.
+
+## Setup
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Run the API and the UI in two terminals:
+## Train Your Own Model
+
+Keep the dataset under `data/css-data`. The `data/` folder is ignored by git, but
+the committed dataset config is in `configs/ppe_data.yaml`.
+
+Recommended GPU training:
+
+```bash
+python train_yolo.py --epochs 100 --imgsz 640 --batch 16 --device 0
+```
+
+When training finishes, `train_yolo.py` automatically packages the app model to:
+
+```text
+model_training/weights/construction-safety-yolo11s.pt
+```
+
+It also refreshes compact evidence files in `model_training/evidence/`.
+
+CPU smoke test:
+
+```bash
+python train_yolo.py --epochs 1 --imgsz 320 --batch 4 --device cpu --name smoke-test --fraction 0.05 --workers 0
+```
+
+After training, your evidence is in:
+
+- `runs/detect/construction-safety-yolo11s/args.yaml`
+- `runs/detect/construction-safety-yolo11s/results.csv`
+- `runs/detect/construction-safety-yolo11s/results.png`
+- `runs/detect/construction-safety-yolo11s/confusion_matrix.png`
+- `runs/detect/construction-safety-yolo11s/weights/best.pt`
+
+For the report or presentation, show the training command, `args.yaml`,
+`results.csv` or `results.png`, and the timestamped output folder.
+
+This repository already includes a packaged checkpoint so the demo can run
+without retraining. Re-running training will replace it with the new `best.pt`
+unless you pass `--no-package`.
+
+## Run The Demo
+
+Start the REST API:
 
 ```bash
 uvicorn api.main:app --reload --port 8000
 ```
 
+Start the Streamlit client:
+
 ```bash
 streamlit run streamlit_app/app.py
 ```
 
-Then open:
+Open:
 
 - API docs: <http://localhost:8000/docs>
 - Streamlit UI: <http://localhost:8501>
 
 ## API
 
-`POST /detect` — multipart upload, field name `file`.
+`POST /detect` accepts multipart image upload with field name `file`.
 
 ```bash
 curl -F "file=@site.jpg" http://localhost:8000/detect
@@ -53,7 +98,7 @@ Response:
 ```json
 {
   "detections": [
-    { "label": "hardhat", "confidence": 0.92, "bbox": [x1, y1, x2, y2] }
+    { "label": "Hardhat", "confidence": 0.92, "bbox": [10, 20, 100, 200] }
   ],
   "image_width": 1920,
   "image_height": 1080,
@@ -61,30 +106,10 @@ Response:
 }
 ```
 
-Other endpoints:
+Optional environment variables:
 
-- `GET /health` — liveness + model-loaded flag.
-- `GET /docs` — Swagger UI.
-
-## Plugging in your model
-
-Edit only [`api/models/detector.py`](api/models/detector.py). The class has two
-methods to fill in:
-
-- `_load(self)` — load weights once at startup.
-- `predict(self, image)` — run inference on a single PIL image and return a
-  `DetectionResult` (a list of `Detection(label, confidence, bbox)`).
-
-A worked example for Ultralytics YOLO is included as a comment in that file.
-The API and the Streamlit UI consume only the dataclass interface, so neither
-of them has to change when you swap in the real model.
-
-## Configuration
-
-Environment variables (all optional):
-
-| Variable             | Default | Purpose                          |
-| -------------------- | ------- | -------------------------------- |
-| `MODEL_WEIGHTS_PATH` | _none_  | Path to your weights file.       |
-| `MAX_UPLOAD_MB`      | `15`    | Reject larger uploads with 413.  |
-| `API_URL`            | `http://localhost:8000` | Base URL the Streamlit app calls. |
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MODEL_WEIGHTS_PATH` | `model_training/weights/construction-safety-yolo11s.pt` | Custom checkpoint path |
+| `MAX_UPLOAD_MB` | `15` | Upload size limit |
+| `API_URL` | `http://localhost:8000` | Streamlit backend URL |

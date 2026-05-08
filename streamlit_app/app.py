@@ -186,8 +186,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.caption(
-        "Plug your model into `api/models/detector.py`. "
-        "The API contract stays the same, so this UI keeps working."
+        "FastAPI serves the trained YOLO checkpoint; this Streamlit app calls the REST API."
     )
 
 # ---------------------------------------------------------------------------
@@ -228,7 +227,7 @@ except Exception as exc:  # noqa: BLE001
 run = st.button("🚀 Run detection", type="primary", use_container_width=True)
 
 if not run:
-    st.image(image, caption=uploaded.name, use_column_width=True)
+    st.image(image, caption=uploaded.name, width="stretch")
     st.stop()
 
 # ---------------------------------------------------------------------------
@@ -254,10 +253,10 @@ overlay = draw_detections(image, detections) if show_labels else draw_detections
 col_orig, col_pred = st.columns(2, gap="large")
 with col_orig:
     st.markdown("##### Original")
-    st.image(image, use_column_width=True)
+    st.image(image, width="stretch")
 with col_pred:
     st.markdown("##### Detections")
-    st.image(overlay, use_column_width=True)
+    st.image(overlay, width="stretch")
 
 m1, m2, m3, m4 = st.columns(4)
 metrics = [
