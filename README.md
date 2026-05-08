@@ -34,7 +34,7 @@ the committed dataset config is in `configs/ppe_data.yaml`.
 Recommended GPU training:
 
 ```bash
-python train_yolo.py --epochs 100 --imgsz 640 --batch 16 --device 0
+python train_yolo.py --epochs 100 --patience 20 --imgsz 640 --batch 16 --device 0
 ```
 
 When training finishes, `train_yolo.py` automatically packages the app model to:

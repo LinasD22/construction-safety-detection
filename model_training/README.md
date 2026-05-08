@@ -24,5 +24,5 @@ The raw dataset and full training run folder are intentionally not committed.
 ## Reproduce Training
 
 ```bash
-python train_yolo.py --model yolo11s.pt --epochs 100 --imgsz 640 --batch 16 --device 0 --name construction-safety-yolo11s
+python train_yolo.py --model yolo11s.pt --epochs 100 --patience 20 --imgsz 640 --batch 16 --device 0 --name construction-safety-yolo11s
 ```

@@ -28,6 +28,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data-root", default="data/css-data")
     parser.add_argument("--model", default="yolo11s.pt")
     parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--patience", type=int, default=20)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--project", default="runs/detect")
@@ -99,6 +100,7 @@ def main() -> None:
     train_kwargs = {
         "data": str(data_yaml),
         "epochs": args.epochs,
+        "patience": args.patience,
         "imgsz": args.imgsz,
         "batch": args.batch,
         "project": str(project_dir),
